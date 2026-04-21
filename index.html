@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>供应链联营计划 - QA问答库</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; background: #f0f2f5; color: #1a1a2e; line-height: 1.7; }
+  .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); color: white; padding: 40px 20px 30px; text-align: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 20px rgba(0,0,0,0.15); }
+  .header h1 { font-size: 28px; font-weight: 700; margin-bottom: 6px; letter-spacing: 1px; }
+  .header .subtitle { font-size: 14px; opacity: 0.8; margin-bottom: 20px; }
+  .header .meta { font-size: 12px; opacity: 0.6; }
+  .search-box { max-width: 680px; margin: 0 auto; position: relative; }
+  .search-box input { width: 100%; padding: 14px 20px 14px 48px; border: none; border-radius: 12px; font-size: 16px; background: rgba(255,255,255,0.15); color: white; backdrop-filter: blur(10px); outline: none; transition: all 0.3s; }
+  .search-box input::placeholder { color: rgba(255,255,255,0.5); }
+  .search-box input:focus { background: rgba(255,255,255,0.25); box-shadow: 0 0 0 3px rgba(255,255,255,0.1); }
+  .search-box svg { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); opacity: 0.6; }
+  .stats-bar { max-width: 960px; margin: 20px auto 10px; padding: 0 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .stats-bar .stat { background: white; padding: 8px 16px; border-radius: 20px; font-size: 13px; color: #555; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .stats-bar .stat strong { color: #0f3460; }
+  .filter-bar { max-width: 960px; margin: 10px auto 20px; padding: 0 20px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-btn { padding: 7px 18px; border: 1.5px solid #d0d5dd; border-radius: 20px; background: white; font-size: 13px; color: #555; cursor: pointer; transition: all 0.2s; }
+  .filter-btn:hover { border-color: #0f3460; color: #0f3460; }
+  .filter-btn.active { background: #0f3460; color: white; border-color: #0f3460; }
+  .container { max-width: 960px; margin: 0 auto; padding: 0 20px 60px; }
+  .section-title { font-size: 20px; font-weight: 700; color: #1a1a2e; margin: 30px 0 16px; padding-left: 14px; border-left: 4px solid #0f3460; }
+  .qa-card { background: white; border-radius: 14px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); overflow: hidden; transition: all 0.25s; border: 1px solid transparent; }
+  .qa-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); border-color: #e0e5ec; }
+  .qa-card.highlight { border-color: #0f3460; box-shadow: 0 4px 16px rgba(15,52,96,0.15); }
+  .qa-q { padding: 18px 20px 14px; cursor: pointer; display: flex; align-items: flex-start; gap: 12px; }
+  .qa-q .badge { flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: white; margin-top: 2px; }
+  .qa-q .badge.q-badge { background: linear-gradient(135deg, #0f3460, #16213e); }
+  .qa-q .q-text { font-size: 15px; font-weight: 600; color: #1a1a2e; flex: 1; }
+  .qa-q .toggle { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: #f0f2f5; display: flex; align-items: center; justify-content: center; transition: transform 0.3s; margin-top: 2px; }
+  .qa-card.open .qa-q .toggle { transform: rotate(180deg); }
+  .qa-a { padding: 0 20px 18px; padding-left: 60px; display: none; }
+  .qa-card.open .qa-a { display: block; }
+  .qa-a .a-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #0f3460; margin-bottom: 8px; background: #eef2f7; padding: 3px 10px; border-radius: 6px; }
+  .qa-a .a-text { font-size: 14px; color: #444; line-height: 1.8; }
+  .qa-a .a-text strong { color: #1a1a2e; }
+  .qa-a .note { margin-top: 10px; padding: 10px 14px; background: #fff8e6; border-radius: 8px; border-left: 3px solid #f0b429; font-size: 13px; color: #7a6520; }
+  .qa-a .tag-row { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .qa-a .tag { padding: 3px 10px; border-radius: 12px; font-size: 11px; background: #f0f2f5; color: #666; }
+  .qa-a .tag.source-meeting { background: #e8f5e9; color: #2e7d32; }
+  .qa-a .tag.source-contract { background: #fce4ec; color: #c62828; }
+  .no-result { text-align: center; padding: 60px 20px; color: #999; font-size: 15px; display: none; }
+  .footer { text-align: center; padding: 30px; font-size: 12px; color: #999; }
+  @media (max-width: 640px) { .header h1 { font-size: 22px; } .qa-a { padding-left: 20px; } }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>供应链联营计划 - QA问答库</h1>
+  <div class="subtitle">内部培训会议知识沉淀 & 合同条款验证（完整版）</div>
+  <div class="search-box">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="searchInput" placeholder="搜索关键词：如 保量、严选、佣金、准入、保证金、退款..." oninput="filterQA()">
+  </div>
+  <div class="meta" style="margin-top: 14px;">基于 2026-04-13/04-20 内部培训会议 + 联营合同条款整理 | 共计 <span id="totalCount">0</span> 条 QA</div>
+</div>
+<div class="stats-bar" id="statsBar">
+  <div class="stat">会议提炼: <strong id="meetingCount">0</strong> 条</div>
+  <div class="stat">合同验证: <strong id="contractCount">0</strong> 条</div>
+  <div class="stat">当前显示: <strong id="visibleCount">0</strong> 条</div>
+</div>
+<div class="filter-bar" id="filterBar">
+  <button class="filter-btn active" onclick="setFilter(event,'all')">全部</button>
+  <button class="filter-btn" onclick="setFilter(event,'产品方案')">产品方案</button>
+  <button class="filter-btn" onclick="setFilter(event,'扣费结算')">扣费结算</button>
+  <button class="filter-btn" onclick="setFilter(event,'AI投放')">AI投放</button>
+  <button class="filter-btn" onclick="setFilter(event,'保量赔付')">保量赔付</button>
+  <button class="filter-btn" onclick="setFilter(event,'严选')">严选</button>
+  <button class="filter-btn" onclick="setFilter(event,'预算分配')">预算分配</button>
+  <button class="filter-btn" onclick="setFilter(event,'数据看板')">数据看板</button>
+  <button class="filter-btn" onclick="setFilter(event,'商家共建')">商家共建</button>
+  <button class="filter-btn" onclick="setFilter(event,'售前售中')">售前售中</button>
+  <button class="filter-btn" onclick="setFilter(event,'准入准出')">准入准出</button>
+  <button class="filter-btn" onclick="setFilter(event,'合同条款')">合同条款</button>
+  <button class="filter-btn" onclick="setFilter(event,'佣金规则')">佣金规则</button>
+</div>
+<div class="container" id="qaContainer"></div>
+<div class="no-result" id="noResult">没有找到匹配的问答，试试其他关键词？</div>
+<div class="footer">供应链联营计划 QA 问答库 · 2026-04-20 · 内部使用</div>
+<script>
+var qaData = [
+  {id:1, q:"供应链联营计划100万方案的整体结构是怎样的？", a:"100万方案分为两大部分：<strong>50万数字营销年框</strong> + <strong>50万AI生意加速方案</strong>。数字营销年框的50万直接充值到数字营销账户，商家可自由购买所有广告产品（如新托管、个性化、抢先买词CPT等），不做任何限制。AI生意加速方案的50万则由AI智能调度投放，商家仅需先充值10万即可订购，剩余金额通过货款抵扣日结方式扣除。实际支付 = 50万（数字营销）+ 10万（AI调度首充）= <strong>60万</strong>。", tags:["产品方案","合同条款"], source:"meeting", note:""},
+  {id:2, q:"商家订购后AI什么时候开始投放？T+2是怎么回事？", a:"如果商家在订购时选择<strong>第二天</strong>开始投放，AI需要提前跑数和生成方案，因此实际投放会在<strong>T+2日</strong>才开始。但如果商家选择的投放时间是两天后、三天后或更靠后的日期，AI会提前完成方案准备，在商家选定的日期当天就能直接开始投放。", tags:["AI投放","产品方案"], source:"meeting", note:""},
+  {id:3, q:"商家在投放日期前就发现有严选品被加入，这是正常的吗？", a:"这需要<strong>case by case排查</strong>。严选本身有自己的加品逻辑（严选小二日常运营也会捞品），需要确认是严选小二的运营行为还是AI加入的。一切以商家选择的投放日期为准，如果出现投放日期前就有品被加入的情况，属于异常case需要排查。", tags:["严选","AI投放"], source:"meeting", note:""},
+  {id:4, q:"AI生意加速方案的扣费逻辑是什么？货款抵扣具体怎么操作？", a:"AI生意加速方案采用<strong>货款抵扣</strong>方式扣款。AI投放完成后，优先从商家的货款（绑定的支付宝账号）进行扣款；如果货款扣不到，才会去扣10万首充的兜底金额。合同第7.2条明确：技术服务费以实时划扣方式收取，平台有权自商家充值的合作金额、销售货款、支付宝余额以及其他授权扣划的账户中扣除。", tags:["扣费结算","合同条款"], source:"meeting", note:"货款抵扣天然会有延后一天的结算方式（T+1日结）。"},
+  {id:5, q:"广告部分和严选部分的结算方式分别是什么？", a:"<strong>广告部分（含黑盒广告）</strong>：按日结（T+1），第二天扣除前一天的广告消耗。<strong>严选部分</strong>：按订单确收后结算，不是日结。买家确认收货后，佣金才会从商家货款绑定的支付宝中扣除。确收时间不固定，短的2-3天，长的可能7天、45天甚至60天（如退换货）。两种扣费逻辑独立运行。", tags:["扣费结算","严选"], source:"meeting", note:"这是前线同学需要重点给商家解释清楚的点。"},
+  {id:6, q:"『预估投入』和『实际投入』有什么区别？gap会很大吗？", a:"<strong>预估投入</strong>是每日AI投放的费用估算值，不作为最终扣费参考。<strong>实际投入</strong>是经过结算修正后的真实扣费金额（会考虑退款等因素）。前期gap系数较大（如预估1000元vs实际3000元），但随着投放时间变长gap越来越小。投放半年后gap可能缩小到0.0x%。<strong>分日的预估和实际始终会有gap</strong>（延后结算3-60天），全年总额会逐渐接近。合同第7.6条：所有结算数据以1688系统为准。", tags:["扣费结算","数据看板"], source:"meeting", note:"一切以实际扣款为准。"},
+  {id:7, q:"保证金是怎么收取的？具体规则是什么？", a:"保证金按合同总框架金额的<strong>5%</strong>收取。100万方案 = 冻结5万保证金，冻结在数字营销现金账户中（即商家充了50万到数字营销，实际可支配45万）。合同第4.2.2条详细规定：(1) 合作期开始时5%继续冻结，其余解冻消耗；(2) 只有实际服务额达到解冻比例要求时才解冻5%；(3) <strong>如合作期满实际消耗不足解冻比例要求，需扣除5%作为服务补偿费</strong>。即如果年度消耗未达85万，5万保证金将被扣除。", tags:["扣费结算","合同条款","产品方案"], source:"meeting", note:"保证金不是无条件退还的！"},
+  {id:8, q:"保证金按100万收取，但广告权益只按50万履约，是否存在倒挂？", a:"会议中已确认<strong>存在这个问题</strong>。目前保证金按100万框架的5%收取（5万），但数字营销年框实际只有50万，广告权益（如CPT购买时长等）也只按50万标准履约，与SKA 100万年框的权益不一致。这个问题已被提出，后续需要从运营角度设计供应链专属权益体系。", tags:["产品方案","扣费结算"], source:"meeting", note:"已知产品设计gap，需关注后续优化。"},
+  {id:9, q:"商家需要从多个地方出钱，账户能否打通？", a:"目前<strong>两个账户独立</strong>，数字营销账户和AI账户各自扣费。后续规划（预计5月）会支持打通，让商家用一笔钱覆盖所有费用。打通前需要给商家做好预期管理。", tags:["扣费结算","产品方案"], source:"meeting", note:"最初设计就考虑了账户打通，因上线速度要求暂未实现。"},
+  {id:10, q:"严选免费流量带来的询盘没有成交，会收费吗？", a:"<strong>不会</strong>。严选部分的扣费是基于买家确收后的佣金，没有成交就不产生费用。广告流量按CPC点击扣费，严选按确收佣金扣费。但注意合同第7.3条：已成交后买家退款，商家仍应支付该笔订单服务费。", tags:["严选","扣费结算"], source:"meeting", note:""},
+  {id:11, q:"商家做严选优化（加品/换品）后，AI消耗会变快吗？", a:"<strong>不一定</strong>。联营计划后严选佣金变为<strong>动态调整</strong>，由AI根据最大化生意目标实际扣费，不再按固定佣金比例。有的品佣金可能很低，有的品价值高可能多扣一些，但整体比固定佣金更优。", tags:["严选","扣费结算","佣金规则"], source:"meeting", note:""},
+  {id:12, q:"商家可以修改AI投放目标吗？什么时候可以改？", a:"可以修改，但<strong>只能改下个月的</strong>。当月AI已生成策略并在保量中，修改会导致当月保量无法保证。修改截止时间：每月<strong>25号晚12点前</strong>。", tags:["AI投放","保量赔付"], source:"meeting", note:""},
+  {id:13, q:"全店生意目标 vs AI保量目标，区别是什么？", a:"系统追踪<strong>两个目标</strong>：(1) <strong>全店生意目标</strong>：基于全店维度（含数字营销+AI方案），以全店客户数为核心参考，是参考值<strong>不承诺达成</strong>。(2) <strong>AI保量目标</strong>：仅针对50万AI方案按月拆分追踪，月底未达成则<strong>自动触发赔付</strong>（通用广告红包形式，次月15日发放）。合同第6.1.2条明确预估数据不代表承诺。", tags:["保量赔付","AI投放","合同条款"], source:"meeting", note:"务必区分清楚两个目标性质。"},
+  {id:14, q:"保量赔付的红包可以用在哪里？有什么限制？", a:"赔付的通用广告红包可在数字营销中应用于<strong>所有广告产品</strong>，100%抵扣。但<strong>不会在AI生意加速方案中使用</strong>。合同第7.8条：红包不可提现、不可转让、使用后不可开票。<strong>终止后未使用的红包直接作废</strong>，且1688保留追回已使用红包的权利。", tags:["保量赔付","合同条款"], source:"meeting", note:"当前版本不考虑红包盘体系和续约激励。"},
+  {id:15, q:"全年生意预估是承诺值吗？", a:"<strong>不是</strong>。全年生意预估仅为模型预估参考值，不做任何承诺。合同第9.5条明确：1688不对访问量、销量、经营业绩、投资收益等作任何明示或暗示的承诺。第14.5条：不就AI算法推荐失误的损害承担责任。", tags:["产品方案","保量赔付","合同条款"], source:"meeting", note:"前线小二务必讲清楚，避免纠纷。"},
+  {id:16, q:"黑盒和白盒的效果数据能分开看吗？", a:"<strong>可以</strong>。在内部看板中，联营黑盒对应计划是<strong>solution type 38</strong>（超星是36），可筛选38查看黑盒效果数据、询盘明细等。", tags:["数据看板","AI投放"], source:"meeting", note:"内部看板数据严禁透传给商家！"},
+  {id:17, q:"黑盒广告的询盘质量如何监控？质量差怎么办？", a:"广告黑盒<strong>完全可监控</strong>。在询盘质量报表中查看solution type 38数据。如确认质量差：先对比行业基准确认问题真实性；确实差则看是否商家自身服务能力不足。黑盒不支持手动干预，有问题反馈算法团队。", tags:["AI投放","数据看板"], source:"meeting", note:""},
+  {id:18, q:"黑盒50万会严格控制不超支吗？", a:"目前<strong>严格控制在50万以内</strong>（两边账户未打通，广告有日预算上限）。合同第7.7条：在个别场景下实际服务费可能超过合作金额，超额部分平台有权从充值金额或支付宝中扣除。", tags:["预算分配","AI投放","合同条款"], source:"meeting", note:""},
+  {id:19, q:"月度预算是怎么分配的？严选和广告比例如何确定？", a:"初始：按月度客户数行业波动趋势算出权重，年度总预算50万 x 权重 = 当月总预算。然后参考行业历史严选/广告消耗比例分配。后续每月<strong>根据上月实际效果动态调整</strong>，主要看供应链开始后的数据。", tags:["预算分配"], source:"meeting", note:""},
+  {id:20, q:"预算调控周期和逻辑是什么？", a:"目前按<strong>月度</strong>调控，5月份计划升级为<strong>按周</strong>。调控目标：最大化全店获客数。综合评估商品转化率、预算使用率、获客成本三个维度，效果好的方向倾斜预算。但如果预算使用率没达标（花不完），不会增加。", tags:["预算分配","AI投放"], source:"meeting", note:""},
+  {id:21, q:"广告预算可以往下调吗？", a:"目前广告预算<strong>只能往上追加，不能减少</strong>（BP端不支持下调）。严选预算可增可减。未来计划通过日预算干预方式实现管控。", tags:["预算分配"], source:"meeting", note:""},
+  {id:22, q:"如果严选花超了预算怎么办？", a:"严选在周期内提前花完预算，后续对严选商品<strong>下架处理</strong>，严选标也会被下掉。花不完则联合严选团队增加品、动态佣金优化提升使用率。", tags:["严选","预算分配"], source:"meeting", note:""},
+  {id:23, q:"白盒推荐预算金额包含CPT吗？", a:"<strong>包含</strong>。白盒推荐的月度预算是总的白盒应花金额，CPT购买费用也包含在内。", tags:["预算分配","产品方案"], source:"meeting", note:""},
+  {id:24, q:"售中阵地从哪里进入？", a:"两个入口：(1) <strong>千机CRM客户管理</strong>联营阵地入口（需客户管理权限+数字营销伪登录权限）。(2) 直接通过<strong>数字营销伪登录</strong>到商家账号。商家自己从<strong>work工作台 &gt; 右上角会员卡片 &gt; 商业中心</strong>进入。", tags:["售前售中"], source:"meeting", note:""},
+  {id:25, q:"商家进入售中阵地后看到数据都是零怎么回事？", a:"支付完当天就能看到售中阵地，但方案还没开始投放，<strong>所有数据都会是零</strong>，这是正常的。实际投放开始后数据才会更新。", tags:["售前售中","数据看板"], source:"meeting", note:""},
+  {id:26, q:"数字营销年框里的新托管模式有超成本赔付吗？", a:"<strong>有</strong>。商家自己创建的新托管模式方案本身就有超成本赔付逻辑，按广告产品赔付规则正常赔付。", tags:["保量赔付","产品方案"], source:"meeting", note:""},
+  {id:27, q:"方案确认后能修改吗？", a:"目前方案锁定后<strong>暂不支持修改</strong>。合同第18.1条：除本协议另有约定外不得提前终止。", tags:["产品方案","售前售中","合同条款"], source:"meeting", note:""},
+  {id:28, q:"如果全店生意目标进展偏慢，AI会做什么？", a:"AI自动优化投放策略，同时提醒商家前往：数字营销（引流优化）、数据员工中心（经营优化）、商品严选工作台（货品成长优化）进行优化。售中阵地展示进度提示卡。", tags:["商家共建","AI投放"], source:"meeting", note:""},
+  {id:29, q:"内部效果看板能给商家看吗？", a:"<strong>绝对不能</strong>。内部FBI看板展示了黑盒详细拆解（广告、严选、自然流量各部分预算、消耗、成本），严禁透传给商家。违规会被追责。合同第12条保密条款：协议期满后保密义务仍然有效。", tags:["数据看板","合同条款"], source:"meeting", note:"这条是红线！"},
+  {id:30, q:"经营月报什么时候生成？商家在哪里看？", a:"每月投放结束后生成，包括：当月数据表现、店铺经营情况、好/差表现分析、人货场三方面洞察。商家在售中阵地<strong>AI经营分析模块</strong>中查看。", tags:["数据看板","售前售中"], source:"meeting", note:""},
+  {id:31, q:"联营计划的准入条件有哪些？什么样的商家才能进来？", a:"一期准入条件非常严格：(1) 必须是<strong>源头旗舰店</strong>商家（超级工厂暂不支持，放到5月以后）；(2) 必须在<strong>26个开放行业类目</strong>中；(3) 一期地域限<strong>义乌和深圳</strong>；(4) 一期全国<strong>仅招20家</strong>；(5) <strong>每个小二限一家</strong>；(6) 当前服务中的SKA/历史有过SKA订单的<strong>不支持</strong>，只支持新签；(7) 必须是有好货盘、有广告消耗能力或愿意跟平台增长的商家。合同第4.1条：需为诚信通会员且在有效期内，需具备源头旗舰高阶会员身份。", tags:["准入准出","产品方案","合同条款"], source:"meeting", note:"不是所有商家都能进来，一定是中国最优质的头部商家。"},
+  {id:32, q:"AI严选指数是什么？跟以前的严选圈品有什么区别？", a:"AI严选指数是全新的商品评判标准，<strong>不再以GMV来圈品</strong>。而是基于商品综合指标：<strong>品质、价格、服务、口碑、商誉</strong>五个维度，根据买家真实需求评定商品是否为市场所需好品。品质不好、口碑不好、服务能力跟不上的品会全部被排除。真正被AI调用的一定是市场需求的好品。", tags:["严选","准入准出","AI投放"], source:"meeting", note:""},
+  {id:33, q:"供应链星级体系是什么？联营商家要求几星？", a:"供应链星级体系是即将上线的商家评级体系。可在AI工具（通义千问/悟空）中查询某产业带商家时已有星级标准。联营计划目标画像：<strong>五星级以上</strong>的用户，即最优质的一批用户才是官方联营的目标。", tags:["准入准出","商家共建"], source:"meeting", note:""},
+  {id:34, q:"什么是新品首发保护？保护期多久？", a:"这是联营计划商家<strong>独有的专属权益</strong>。商家发布新品被命中首发新品标后，会有<strong>7-14天独占流量保护</strong>。在保护期内，即便其他商家超款跟款，只要被AI判定为跟款且没有首发新品标认证，对应商品会被搜索降权、流量降权处理，保护原创商家。未来做得好保护期可能拉长。", tags:["严选","商家共建","AI投放"], source:"meeting", note:"这是非常核心的权益，向商家重点强调！"},
+  {id:35, q:"动态佣金是什么意思？跟原来固定佣金有什么区别？", a:"参加联营计划后，严选不再按<strong>固定百分之五佣金</strong>，而是变为<strong>动态佣金</strong>：(1) 老客老品和私域达单<strong>大幅降佣</strong>（可能降到百1-2，甚至不抽）；(2) 新客部分佣金可能提高；(3) 节省下来的钱投入到AI调度，让整个100万更高效地消耗。本质是让佣金结构更智能，不再一刀切。", tags:["佣金规则","严选","扣费结算"], source:"meeting", note:"跟商家讲清楚：联营后没有『佣金』概念了，全部叫『服务费』，由AI统一调度。"},
+  {id:36, q:"联营1.0版本覆盖哪些严选？大严选什么时候覆盖？", a:"<strong>1.0版本只覆盖小严选</strong>。其他严选类型（跨境严选、分销严选、行家选、百亿严选等）暂不影响，该怎样还是怎样。2.0上线后会把<strong>整个大严选所有抽佣部分全部迭代</strong>，预计4月底复盘后开下一批。", tags:["严选","产品方案"], source:"meeting", note:""},
+  {id:37, q:"商家自己还能报严选吗？AI圈品和商家自报的关系？", a:"<strong>可以</strong>。严选报名通道还开着，没有被AI圈中的品商家依然可以自己报严选。但进来后<strong>所有佣金都变成动态佣金</strong>，这也算联营计划的权益。", tags:["严选","佣金规则"], source:"meeting", note:""},
+  {id:38, q:"联营商家停投/断投会怎样？", a:"如果迁入的商家遇到<strong>停投断投</strong>，后面会直接<strong>把联营资格剥夺</strong>。联营计划建议商家持续投放，一期支持特殊暂停但不支持退款（退款=退整个年化）。", tags:["准入准出","产品方案"], source:"meeting", note:"选商家时一定要找愿意持续投放的，不是临时暂停退款型的。"},
+  {id:39, q:"AI调度50万的日均预算大概多少？", a:"AI调度50万按全年计算：50万 / 365天 = <strong>日均约1370元</strong>。商家需要有这个消耗耐受度，要有获取流量的诉求，不是那种今天暂停明天退款的类型。", tags:["预算分配","AI投放"], source:"meeting", note:""},
+  {id:40, q:"联营订单的佣金计算规则是什么？跟年框有什么区别？", a:"<strong>推进方向（待审批）</strong>：联营订单按<strong>框架金额100万</strong>计入排期（非实际现金引入60万）。消耗基数 = 广告现金消耗 + AI调度抽佣 + 货款扣款，回传到佣金底表。消耗基数不超过框架金额。与年框的区别：年框按实际现金引入计排期，联营按框架计。新签享受新签点位，老年框转过来享受首次多。<strong>注意</strong>：此方案待审批，如未通过则按实际现金引入60万计算。", tags:["佣金规则","产品方案"], source:"meeting", note:"此规则待审批中，有变动风险，需跟商家说明。"},
+  {id:41, q:"联营订单费用用完后怎么办？能续签吗？", a:"联营订单没有服务商务框逻辑，没有服务充值逻辑。如果费用用完了，<strong>需要重新签一个框架</strong>。不支持服务中升光，支持提前终止续（保证年金解冻后可重签新框）。", tags:["产品方案","佣金规则"], source:"meeting", note:""},
+  {id:42, q:"85万承诺服务额是怎么算出来的？达不到会怎样？", a:"100万框架 x 85% = <strong>85万承诺服务额</strong>。即商家一年的商业化消耗必须 >= 85万才能解冻保证金。如果期满消耗不足解冻比例要求（85万），合同第4.2.2条规定：<strong>需扣除被冻结的5%（5万）作为服务补偿费</strong>。", tags:["扣费结算","合同条款","准入准出"], source:"meeting", note:"售前务必跟商家讲清楚这个硬性门槛。"},
+  {id:43, q:"联营计划跟商家是什么关系？商家能甩手不管吗？", a:"<strong>绝对不能</strong>。联营强调的是<strong>深度共建、深度捆绑</strong>。商家如果是甩手掌柜心态（交完钱什么都不管），不要让他进来。要跟商家一起共建：物流履约标准、AI商品库（CPV/属性/建证尺/开票/合规）、供应链品牌、新品等。", tags:["商家共建","准入准出"], source:"meeting", note:""},
+  {id:44, q:"官方联营货盘的标准是什么？", a:"官方联营货盘从以下维度评判：(1) <strong>商品标准</strong>：AI商品库共建（信息、属性、资质合规性）+ 官方验货（未来升级为AI验货）；(2) <strong>价格体系</strong>：追求质价比（非低价），60天成交老客价 + 30天价格稳定性 + 官方运费标准化；(3) <strong>服务标准</strong>：售前售后SLA标准化服务能力。", tags:["严选","准入准出","商家共建"], source:"meeting", note:""},
+  {id:45, q:"供应链品牌共建包括什么？黑标有什么变化？", a:"供应链品牌共建包括：(1) <strong>品牌黑标</strong>（331清掉了约1/3不符合新标准的品牌，保留的是完全符合供应链品牌调性的）；(2) <strong>假一赔四</strong>敢赔付服务；(3) 100%品牌深度验厂 + 溯源 + 官方验货 + 认证标识；(4) AI共建品牌馆和品牌故事；(5) 品牌下游分销+授权展示；(6) <strong>线下精准投放</strong>（批发市场/展销会/跨境园区周边）。", tags:["商家共建","严选"], source:"meeting", note:""},
+  {id:46, q:"合同是否可以提前终止？退款怎么处理？", a:"<strong>不可以提前终止，不支持退款</strong>。合同第18.1条明确：供应链联营计划的开始与结束日以框架确认单为准，除本协议另有约定外不得提前终止。不可拆分使用或单独退出某项服务。会议中也明确：一期支持特殊暂停，但<strong>不支持退款，退款=退整个年化</strong>。合同到期后不续签的，可申请按充值路径退回剩余金额（第4.2.6条）。", tags:["合同条款","准入准出"], source:"contract", note:"这是售前必须讲清楚的硬性条款！"},
+  {id:47, q:"商家余额不足扣款失败会怎样？平台可以从哪些账户扣钱？", a:"合同第7.2条 + 第14.3条规定了广泛的扣款权限：<strong>可扣款来源</strong>：(1)充值的合作金额；(2)商家销售货款；(3)支付宝账户余额；(4)其他授权扣划的账户；(5)缴存的保证金；(6)延迟新交易付款并从交易额划扣；(7)下架商品。附件一《支付宝授权书》：授权支付宝对商家账户余额及关联资金渠道进行<strong>款项止付和划扣</strong>。余额不足可能导致投放中断或退出服务。", tags:["合同条款","扣费结算"], source:"contract", note:"扣款范围非常广，覆盖几乎所有资金渠道。"},
+  {id:48, q:"商家能否单独退出联营中的某个功能（如只退严选不退广告）？", a:"<strong>不可以</strong>。合同第6.2.3条：本服务系算法根据特定场景自动生成的完整服务组合，其包含的各项功能模块由系统统一调配提供，<strong>无法支持单独退出某个具体功能或具体调度场景</strong>。第18.1条再次强调不可拆分使用。", tags:["合同条款","准入准出"], source:"contract", note:""},
+  {id:49, q:"买家退款后，商家是否还需要支付该笔订单的服务费？", a:"<strong>需要</strong>。合同第7.3条明确：无论因何种原因提起售后退款的，由于1688已向商家提供相应服务，商家<strong>仍应向1688支付该笔订单的服务费用</strong>。", tags:["合同条款","扣费结算"], source:"contract", note:"退款不免服务费，这对商家影响大，售前必须说明。"},
+  {id:50, q:"实际消耗是否可能超过100万？超出怎么处理？", a:"<strong>可能超过</strong>。合同第7.7条明确：在个别场景下实际发生的服务费可能超过合作金额，超额部分平台有权从充值金额或支付宝账户扣除，扣除失败商家应补足。100万并非消耗上限。", tags:["合同条款","扣费结算"], source:"contract", note:""},
+  {id:51, q:"保证金5%的详细解冻条件和扣除规则是什么？", a:"合同第4.2.2条完整规则：(1) 充值完成后承诺服务额全部冻结；(2) 合作期开始时<strong>5%继续冻结</strong>，其余解冻消耗；(3) 只有实际服务额达到<strong>解冻比例要求</strong>时5%才解冻（具体比例以产品规则为准，会议中明确为85%）；(4) <strong>期满消耗不足 = 5%直接扣除作为服务补偿费</strong>；(5) 扣除后1688开具等额发票。对100万框架：5万冻结，年消耗须>=85万才能拿回。", tags:["合同条款","扣费结算"], source:"contract", note:"这是合同中最核心的经济条款之一。"},
+  {id:52, q:"合同中对商家准入条件的具体要求是什么？", a:"合同第4.1条：(1) 必须为<strong>1688诚信通会员</strong>且在有效服务期内；(2) 需具备有效的<strong>源头旗舰高阶会员</strong>身份或其他1688高阶会员（以最后公示规则为准）；(3) 如合作期内<strong>失去高阶会员身份，则无法继续享受本服务</strong>；(4) 其他1688不时发布的规则要求。第4.2.4条：参与店铺需与框架确认单一致，<strong>不得变更、增加或替换</strong>。", tags:["合同条款","准入准出"], source:"contract", note:""},
+  {id:53, q:"哪些情况下合同会被自动终止？", a:"合同第18.2条四种自动解除情形：(1) 商家《阿里巴巴服务条款》或诚信通服务终止；(2) 商家违约达到须终止程度；(3) 违约经通知给予合理期限后仍未整改；(4) <strong>商家丧失主体资格</strong>（企业注销/被吊销营业执照/进入清算）或不符合合作资格。第6.2.1条补充：商家违规导致账号被限权/关闭也退出。", tags:["合同条款","准入准出"], source:"contract", note:""},
+  {id:54, q:"商品品池（严选等）的准入和清退条件是什么？", a:"合同第6.1.5条：(1) 商品须满足各商品池准入条件；(2) 1688<strong>自行判断</strong>商品是否满足（商家已授权）；(3) 符合条件<strong>自动加入</strong>并享受权益；(4) 入驻条件变化后已入驻商家须在<strong>合理期限内满足新标准</strong>；(5) <strong>不满足的商品可被清退</strong>。品池包括：1688严选、哇噢定制、工业行家选、分销严选、全球严选等。", tags:["合同条款","严选","准入准出"], source:"contract", note:"品池标准会动态变化，不是一劳永逸的。"},
+  {id:55, q:"AI调度的决策权归谁？1688有多大调整权限？", a:"合同第4.2.5条：系统智能调度部分由<strong>AI统一调度自动分配</strong>，1688有权根据业务发展及算法迭代<strong>对分配比例、调度优先级和使用场景进行优化调整</strong>。用户授权1688自动执行资金分配与划扣。第8.1.2条：是否执行调度、范围及力度<strong>严格依据AI实时测算结果</strong>。第8.1.1条：商家数据未达预设标准时<strong>暂不启动</strong>对应场景服务。<strong>决策权完全在平台/AI</strong>。", tags:["合同条款","AI投放"], source:"contract", note:""},
+  {id:56, q:"1688是否有权单方面修改合同和服务内容？", a:"<strong>有权</strong>。合同第2.3条：1688有权根据业务需要不时修改协议和规则，以网站公告通知，除非商家明示不接受否则自动生效。第5.4条：1688保留在任何时候<strong>自行决定</strong>对服务进行变更或升级的权利，服务随时可能增加或修改。商家不同意变更后的内容应停止使用并提交终止申请。", tags:["合同条款"], source:"contract", note:""},
+  {id:57, q:"商家违约后平台可采取什么措施？赔偿范围多大？", a:"合同第14.2-14.3条：<strong>赔偿范围</strong>：律师费 + 实际损失 + 商誉损失 + 合理预期利益损失（可用大数据估算）+ 其他损失。<strong>执行方式</strong>：直接从支付宝账户/保证金/合作金额扣除；不足时延迟交易付款并从交易额划扣或下架商品；有权中止/终止协议。第9.11条：违反声明与保证视为实质性违约，可清退商品、停止服务、单方解除。", tags:["合同条款","准入准出"], source:"contract", note:"违约成本极高。"},
+  {id:58, q:"红包/权益折扣的完整使用规则和作废条件？", a:"合同第7.8条完整规则：(1) 红包不可提现、不可转让、不可开票；(2) 须按使用规则使用；(3) <strong>因任何原因（含用户主动终止/违约被终止）导致产品提前终止的</strong>，未使用红包<strong>直接作废</strong>；(4) 1688保留<strong>追回已使用红包</strong>的权利。会议确认当前版本不考虑红包盘体系和续约激励。", tags:["合同条款","保量赔付"], source:"contract", note:"终止后红包不仅作废，还可能被追回！"},
+  {id:59, q:"发票如何开具？开票主体是谁？", a:"合同第7.9条：(1) 按月度划扣服务费在<strong>次月月初</strong>出具账单；(2) 申请开票主体须<strong>与签约主体一致</strong>；(3) 多服务项目可能由多主体分别开票；(4) 广告服务费由阿里巴巴（中国）网络技术有限公司代收后结算给<strong>杭州溢六发发广告有限公司</strong>，由其出具100%广告服务发票。", tags:["合同条款","扣费结算"], source:"contract", note:""},
+  {id:60, q:"支付宝授权书的作用和范围？", a:"合同附件一：商家授权支付宝在协议有效期内，依照1688指令对商家支付宝<strong>账户余额及关联资金渠道</strong>进行<strong>款项止付和划扣</strong>。支付宝只是执行方，除执行错误外不对损失负责。签约即意味着授权止付和划扣。", tags:["合同条款","扣费结算"], source:"contract", note:""},
+  {id:61, q:"服务费的计算方式是怎样的？按什么维度扣？", a:"合同第7.1.1条：商品每被调用/展示/成交一次，系统依据以下因素<strong>自动计算</strong>并扣除：(1)商家选择的投放目标（人群偏好等）；(2)商品生命周期；(3)客户关系；(4)履约服务能力；(5)出价（系统自动计算/预算/其他商家出价）；(6)买家匹配度。第7.1.2条：广告服务费另按位置资源展示和维护收取。", tags:["合同条款","扣费结算"], source:"contract", note:""},
+  {id:62, q:"争议解决方式和管辖法院是哪里？", a:"合同第15条：适用中华人民共和国大陆地区法律。争议先协商，协商不成提交<strong>杭州市滨江区有管辖权的人民法院</strong>解决。", tags:["合同条款"], source:"contract", note:""},
+  {id:63, q:"商家的保密义务具体包括什么？违反后果？", a:"合同第9.6条+第12条：(1) 因使用服务获得的1688信息（技术/财务/市场/管理等）均为保密信息；(2) 不得使用或允许他人使用，不得向第三方披露；(3) <strong>保密义务在协议终止后仍然有效</strong>；(4) 违反保密义务应赔偿全部损失；(5) 终止后3个工作日内须返还全部保密资料并销毁复制件。", tags:["合同条款"], source:"contract", note:"内部数据不给商家看，法律依据在此。"},
+  {id:64, q:"1688不保证广告一定展示的条款是什么？", a:"合同第8.2.4条明确：除另有约定，<strong>不保证</strong>在商家选定的展示范围和时间内指定信息一定能展示，也<strong>不保证</strong>一定展示至日限额消耗完毕。第5.5条：即使开通服务，若商家或商品无法满足某些功能门槛，仍可能无法享受具体服务内容。", tags:["合同条款","AI投放"], source:"contract", note:""},
+  {id:65, q:"AI调度不保证执行的声明内容？", a:"合同第8.1条：(1) <strong>8.1.1 准入匹配</strong>：商家数据未达预设标准（商品评分/店铺资质等）时暂不启动对应场景服务；(2) <strong>8.1.2 动态决策</strong>：即便满足准入条件，是否执行调度、范围及力度仍须依据AI实时测算，若当前未达最优转化区间则暂缓或调整；(3) <strong>8.1.3 策略迭代</strong>：平台持续优化算法，动态调整策略与评估维度。核心：<strong>充了钱不等于一定有调度</strong>。", tags:["合同条款","AI投放"], source:"contract", note:"这条非常关键，商家可能误以为充钱就有流量。"},
+  {id:66, q:"效果不承诺的完整法律条款有哪些？", a:"三条核心免责：(1) <strong>第6.1.2条</strong>：预估数据为根据历史数据估计，不代表对经营效果的承诺；(2) <strong>第9.5条</strong>：不对访问量/销量/业绩/收益作任何明示或暗示的承诺，预测数据相关的任何后果1688不承担责任；(3) <strong>第14.5条</strong>：不就间接性/后果性/惩戒性/AI算法迭代更新/推荐失误的损害承担责任（包括利润损失/数据丢失/商誉损害），即使已被告知可能性。", tags:["合同条款","保量赔付"], source:"contract", note:"售前最核心的风控条款，三重免责。"},
+  {id:67, q:"合同签约主体是谁？涉及哪些公司？", a:"合同第一条：签约方为(1)商家；(2)<strong>阿里巴巴（中国）网络技术有限公司</strong>；(3)<strong>杭州溢六发发广告有限公司</strong>及其关联公司。其中杭州溢六发发为广告服务提供者（第5.3条）。版本号：2026第1版，发布日期：20260317。", tags:["合同条款"], source:"contract", note:""},
+  {id:68, q:"合同对商家经营合规有哪些硬性要求？", a:"合同第9.3条要求商家：(1) 具备全部合法主体资格与行政许可；(2) 严格遵守《产品质量法》《消费者权益保护法》《电子商务法》《广告法》《食品安全法》等法律法规；(3) 商品不存在危及安全的不合理危险、不侵犯第三方知识产权；(4) 商品实物与描述一致；(5) 违反任一承诺视为<strong>严重违约</strong>，平台有权立即下架/限权/终止并追究责任。", tags:["合同条款","准入准出"], source:"contract", note:""}
+];
+var currentFilter = 'all';
+function renderQA() {
+  var container = document.getElementById('qaContainer');
+  var searchTerm = document.getElementById('searchInput').value.toLowerCase();
+  var html = '';
+  var visibleCount = 0;
+  var meetingItems = qaData.filter(function(i){return i.source==='meeting';});
+  var contractItems = qaData.filter(function(i){return i.source==='contract';});
+  document.getElementById('totalCount').textContent = qaData.length;
+  document.getElementById('meetingCount').textContent = meetingItems.length;
+  document.getElementById('contractCount').textContent = contractItems.length;
+  var groups = [
+    {title:'\u4f1a\u8bae\u4e2d\u63d0\u70bc\u7684QA\uff08\u5171'+meetingItems.length+'\u6761\uff09', items:meetingItems, icon:'\ud83d\udccb'},
+    {title:'\u5408\u540c\u6761\u6b3e\u9a8c\u8bc1\u7684QA\uff08\u5171'+contractItems.length+'\u6761\uff09', items:contractItems, icon:'\ud83d\udcdc'}
+  ];
+  groups.forEach(function(group){
+    var groupHtml=''; var groupVisible=0;
+    group.items.forEach(function(item){
+      var matchSearch = !searchTerm || item.q.toLowerCase().includes(searchTerm) || item.a.toLowerCase().includes(searchTerm) || item.tags.some(function(t){return t.includes(searchTerm);});
+      var matchFilter = currentFilter==='all' || item.tags.includes(currentFilter);
+      if(matchSearch && matchFilter){
+        groupVisible++; visibleCount++;
+        var isHL = searchTerm && (item.q.toLowerCase().includes(searchTerm)||item.a.toLowerCase().includes(searchTerm));
+        groupHtml+='<div class="qa-card '+(isHL?'highlight':'')+'" onclick="toggleCard(this)" data-id="'+item.id+'">'
+          +'<div class="qa-q"><div class="badge q-badge">Q</div><div class="q-text">'+highlightText(item.q,searchTerm)+'</div><div class="toggle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div></div>'
+          +'<div class="qa-a"><div class="a-label">A \u56de\u7b54</div><div class="a-text">'+highlightText(item.a,searchTerm)+'</div>'
+          +(item.note?'<div class="note">\u26a0\ufe0f '+item.note+'</div>':'')
+          +'<div class="tag-row"><span class="tag '+(item.source==='meeting'?'source-meeting':'source-contract')+'">'+(item.source==='meeting'?'\u4f1a\u8bae\u63d0\u70bc':'\u5408\u540c\u9a8c\u8bc1')+'</span>'
+          +item.tags.map(function(t){return '<span class="tag">'+t+'</span>';}).join('')
+          +'</div></div></div>';
+      }
+    });
+    if(groupVisible>0){html+='<div class="section-title">'+group.icon+' '+group.title+'</div>'+groupHtml;}
+  });
+  container.innerHTML=html;
+  document.getElementById('visibleCount').textContent=visibleCount;
+  document.getElementById('noResult').style.display=visibleCount===0?'block':'none';
+}
+function toggleCard(el){el.classList.toggle('open');}
+function highlightText(text,term){
+  if(!term)return text;
+  var parts=text.split(/(<[^>]+>)/);
+  return parts.map(function(p){if(p.startsWith('<'))return p;var r=new RegExp('('+term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');return p.replace(r,'<mark style="background:#ffe082;padding:1px 2px;border-radius:3px;">$1</mark>');}).join('');
+}
+function filterQA(){renderQA();}
+function setFilter(e,tag){currentFilter=tag;document.querySelectorAll('.filter-btn').forEach(function(b){b.classList.remove('active');});e.target.classList.add('active');renderQA();}
+renderQA();
+document.addEventListener('keydown',function(e){if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();document.getElementById('searchInput').focus();}});
+</script>
+</body>
+</html>
